@@ -1,0 +1,96 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: conceptpulse-db
+    restart: always
+    environment:
+      POSTGRES_USER: pulseuser
+      POSTGRES_PASSWORD: pulsepass
+      POSTGRES_DB: conceptpulsedb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulseuser -d conceptpulsedb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ../conceptpulse-backend
+    container_name: conceptpulse-backend
+    restart: always
+    environment:
+      DATABASE_URL: postgresql://pulseuser:pulsepass@db:5432/conceptpulsedb
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+
+  frontend:
+    build: ../conceptpulse-frontend
+    container_name: conceptpulse-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - frontend-net
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: conceptpulse-node-exporter
+    restart: always
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+    networks:
+      - frontend-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: conceptpulse-prometheus
+    restart: always
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - backend
+      - node-exporter
+    networks:
+      - frontend-net
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: conceptpulse-grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - frontend-net
+
+networks:
+  frontend-net:
+  backend-net:
+
+volumes:
+  pgdata:
+  grafanadata:
