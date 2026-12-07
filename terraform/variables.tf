@@ -11,9 +11,9 @@ variable "project_name" {
 }
 
 variable "instance_type" {
-  description = "Free-Tier eligible EC2 instance type (t2.micro or t3.micro)"
+  description = "Free-Tier eligible EC2 instance type (t3.micro or t3.micro)"
   type        = string
-  default     = "t2.micro"
+  default     = "t3.micro"
 }
 
 variable "key_name" {

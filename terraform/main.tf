@@ -180,7 +180,7 @@ resource "aws_instance" "conceptpulse_host" {
               #!/bin/bash
               set -e
 
-              # Add 2GB Swap so t2.micro (1GB RAM) builds React/Docker smoothly
+              # Add 2GB Swap so t3.micro (1GB RAM) builds React/Docker smoothly
               fallocate -l 2G /swapfile
               chmod 600 /swapfile
               mkswap /swapfile
